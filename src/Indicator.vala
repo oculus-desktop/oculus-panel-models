@@ -11,6 +11,12 @@ public class Models.Indicator : Wingpanel.Indicator {
     private Gtk.Image? icon = null;
     private PopoverWidget? popover_widget = null;
     private unowned Service service;
+    private GLib.Settings? ai_settings = null;
+
+    // AI off: the indicator is never shown. A missing schema counts as on.
+    private bool ai_enabled () {
+        return ai_settings == null || ai_settings.get_boolean ("enabled");
+    }
 
     public Indicator () {
         GLib.Intl.bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
@@ -21,8 +27,13 @@ public class Models.Indicator : Wingpanel.Indicator {
 
     construct {
         service = Service.get_default ();
+        var source = SettingsSchemaSource.get_default ();
+        if (source != null && source.lookup ("com.oculusdesktop.ai", true) != null) {
+            ai_settings = new GLib.Settings ("com.oculusdesktop.ai");
+            ai_settings.changed["enabled"].connect (update);
+        }
         service.notify.connect (update);
-        visible = service.loaded;
+        visible = ai_enabled () && service.loaded;
     }
 
     public override Gtk.Widget get_display_widget () {
@@ -48,7 +59,7 @@ public class Models.Indicator : Wingpanel.Indicator {
     public override void closed () {}
 
     private void update () {
-        visible = service.loaded;
+        visible = ai_enabled () && service.loaded;
         if (icon != null) {
             icon.tooltip_text = service.loaded
                 ? _("%s: %s").printf (service.model_name, PopoverWidget.device_text (service.device))
