@@ -17,7 +17,9 @@ public class Models.PopoverWidget : Gtk.Box {
             halign = START,
             wrap = true,
             xalign = 0,
-            max_width_chars = 32
+            max_width_chars = 32,
+            margin_start = 12,
+            margin_end = 12
         };
         name_label.add_css_class (Granite.STYLE_CLASS_H4_LABEL);
 
@@ -25,14 +27,16 @@ public class Models.PopoverWidget : Gtk.Box {
             halign = START,
             wrap = true,
             xalign = 0,
-            max_width_chars = 32
+            max_width_chars = 32,
+            margin_start = 12,
+            margin_end = 12
         };
         device_label.add_css_class (Granite.CssClass.DIM);
 
-        var settings_button = new Gtk.Button.with_label (_("AI Settings…")) {
-            halign = START
+        var settings_button = new Wingpanel.PopoverMenuItem () {
+            text = _("AI Settings…"),
+            margin_bottom = 3
         };
-        settings_button.add_css_class (Granite.STYLE_CLASS_FLAT);
         settings_button.clicked.connect (() => {
             try {
                 AppInfo.launch_default_for_uri ("settings://system/ai", null);
@@ -45,13 +49,11 @@ public class Models.PopoverWidget : Gtk.Box {
         orientation = VERTICAL;
         spacing = 6;
         margin_top = 12;
-        margin_bottom = 6;
-        margin_start = 12;
-        margin_end = 12;
+        margin_bottom = 0;
         width_request = 240;
         append (name_label);
         append (device_label);
-        append (new Gtk.Separator (HORIZONTAL));
+        append (new Gtk.Separator (HORIZONTAL) { margin_top = 3 });
         append (settings_button);
 
         service.notify.connect (update);
