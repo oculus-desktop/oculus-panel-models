@@ -5,6 +5,9 @@
 
 /* The indicator and its popover against a fake model service on a private session bus */
 
+[CCode (cname = "g_assert_cmpint", cheader_filename = "glib.h")]
+extern void assert_cmpint64 (int64 n1, CompareOperator cmp, int64 n2);
+
 [DBus (name = "com.oculusdesktop.Models1")]
 public class FakeModels : Object {
     public signal void loaded_changed (string id, string device);
@@ -31,7 +34,7 @@ private FakeModels fake;
 private void wait_for (Condition condition) {
     var deadline = get_monotonic_time () + 5 * TimeSpan.SECOND;
     while (!condition ()) {
-        assert (get_monotonic_time () < deadline);
+        assert_cmpint64 (get_monotonic_time (), CompareOperator.LT, deadline);
         if (!MainContext.default ().iteration (false)) {
             Thread.usleep (1000);
         }
@@ -63,11 +66,11 @@ private T[] find_all<T> (Gtk.Widget widget) {
 }
 
 private void test_device_text () {
-    assert (Models.PopoverWidget.device_text ("gpu") == "Running on the graphics card");
-    assert (Models.PopoverWidget.device_text ("gpu-offload").has_suffix ("some of it in system memory"));
-    assert (Models.PopoverWidget.device_text ("npu") == "Running on the AI accelerator");
-    assert (Models.PopoverWidget.device_text ("cpu") == "Running on the processor");
-    assert (Models.PopoverWidget.device_text ("abacus") == "");
+    assert_cmpstr (Models.PopoverWidget.device_text ("gpu"), CompareOperator.EQ, "Running on the graphics card");
+    assert_true (Models.PopoverWidget.device_text ("gpu-offload").has_suffix ("some of it in system memory"));
+    assert_cmpstr (Models.PopoverWidget.device_text ("npu"), CompareOperator.EQ, "Running on the AI accelerator");
+    assert_cmpstr (Models.PopoverWidget.device_text ("cpu"), CompareOperator.EQ, "Running on the processor");
+    assert_cmpstr (Models.PopoverWidget.device_text ("abacus"), CompareOperator.EQ, "");
 }
 
 private void test_follows_the_service () {
@@ -75,20 +78,20 @@ private void test_follows_the_service () {
     var icon = (Gtk.Image) indicator.get_display_widget ();
     var popover = indicator.get_widget ();
     /* No service on the bus: nothing to show */
-    assert (!indicator.visible);
-    assert (icon.tooltip_text == null || icon.tooltip_text == "");
+    assert_false (indicator.visible);
+    assert_true (icon.tooltip_text == null || icon.tooltip_text == "");
 
     bus_call ("RequestName", new Variant ("(su)", "com.oculusdesktop.Models1", 0));
     wait_for (() => indicator.visible);
     var labels = find_all<Gtk.Label> (popover);
-    assert (labels[0].label == "Gemma 4");
-    assert (labels[1].label == "Running on the graphics card");
-    assert (icon.tooltip_text == "Gemma 4: Running on the graphics card");
+    assert_cmpstr (labels[0].label, CompareOperator.EQ, "Gemma 4");
+    assert_cmpstr (labels[1].label, CompareOperator.EQ, "Running on the graphics card");
+    assert_cmpstr (icon.tooltip_text, CompareOperator.EQ, "Gemma 4: Running on the graphics card");
 
     /* A model the catalog does not know goes by its id */
     fake.loaded_changed ("homemade", "cpu");
     wait_for (() => labels[0].label == "homemade");
-    assert (labels[1].label == "Running on the processor");
+    assert_cmpstr (labels[1].label, CompareOperator.EQ, "Running on the processor");
 
     fake.loaded_changed ("qwen", "npu");
     wait_for (() => labels[0].label == "Qwen 3.6");
@@ -101,13 +104,14 @@ private void test_follows_the_service () {
 
     fake.loaded_changed ("", "");
     wait_for (() => !indicator.visible);
-    assert (icon.tooltip_text == null || icon.tooltip_text == "");
+    assert_true (icon.tooltip_text == null || icon.tooltip_text == "");
 
     fake.loaded_changed ("gemma", "gpu");
     wait_for (() => indicator.visible);
     bus_call ("ReleaseName", new Variant ("(s)", "com.oculusdesktop.Models1"));
     wait_for (() => !indicator.visible);
-    assert (labels[0].label == "" && labels[1].label == "");
+    assert_cmpstr (labels[0].label, CompareOperator.EQ, "");
+    assert_cmpstr (labels[1].label, CompareOperator.EQ, "");
 }
 
 int main (string[] args) {
