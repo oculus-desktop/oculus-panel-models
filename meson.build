@@ -46,3 +46,4 @@ shared_module(
 )
 
 subdir('data')
+subdir('tests')

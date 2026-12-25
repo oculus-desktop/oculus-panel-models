@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The AI switch, for tests on a computer that does not have the desktop's own schema -->
+<schemalist>
+  <schema id="com.oculusdesktop.ai" path="/com/oculusdesktop/ai/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Use AI</summary>
+    </key>
+  </schema>
+</schemalist>
