@@ -28,12 +28,8 @@ indicator_test = executable(
     build_by_default: false,
 )
 
-# The test stands in for the model service on the session bus, so it only runs on a bus of its own
-dbus_run_session = find_program('dbus-run-session', required: false)
-if dbus_run_session.found()
-    test('indicator', dbus_run_session,
-        args: ['--', indicator_test],
-        env: ['GSETTINGS_BACKEND=memory', 'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()],
-        depends: [indicator_test, test_schemas],
-    )
-endif
+# The test stands in for the model service on a private session bus of its own
+test('indicator', indicator_test,
+    env: ['GSETTINGS_BACKEND=memory', 'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()],
+    depends: test_schemas,
+)
